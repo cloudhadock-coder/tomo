@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from "react";
 
 export type Variante = "primary" | "secondary" | "accent" | "ghost";
 
-const BASE = "inline-flex min-h-11 select-none items-center justify-center gap-2 border px-5 text-small font-extrabold uppercase tracking-wider transition-transform duration-75 disabled:cursor-not-allowed disabled:opacity-50";
+const BASE = "inline-flex min-h-11 select-none items-center justify-center gap-2 border px-5 text-small font-extrabold uppercase tracking-wider transition-transform duration-75 disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
 const PRESS = "shadow-block active:translate-y-1 active:scale-[0.97] active:shadow-none disabled:shadow-none disabled:active:translate-y-0 disabled:active:scale-100";
 const VARIANTES: Record<Variante, string> = {
   primary: `border-fg bg-primary text-on-primary ${PRESS}`,

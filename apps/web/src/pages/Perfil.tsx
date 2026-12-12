@@ -70,10 +70,11 @@ function Dados() {
   const { envio, salvando, reiniciar, falhar, enviar } = useEnvio();
   const [f, setF] = useState({ nome: perfil?.nome ?? "", bio: perfil?.bio ?? "", metaAnual: String(perfil?.metaAnual ?? 0), generos: perfil?.interessesGeneros.join(", ") ?? "", autores: perfil?.interessesAutores.join(", ") ?? "" });
   const [erros, setErros] = useState<Record<string, string>>({});
-  const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => { setF({ ...f, [k]: e.target.value }); reiniciar(); } });
+  const campo = (k: keyof typeof f) => ({ value: f[k], readOnly: salvando, onChange: (e: { target: { value: string } }) => { setF({ ...f, [k]: e.target.value }); reiniciar(); } });
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
+    if (salvando) return;
     const r = ProfileUpdateSchema.safeParse({ nome: f.nome.trim() || null, bio: f.bio.trim() || null, metaAnual: f.metaAnual === "" ? NaN : Number(f.metaAnual), interessesGeneros: separarLista(f.generos), interessesAutores: separarLista(f.autores) });
     if (!r.success) {
       const msg: Record<string, string> = { nome: "Até 80 caracteres.", bio: "Até 500 caracteres.", metaAnual: "Informe um número inteiro de 0 a 1000.", interessesGeneros: "Até 20 gêneros, de até 80 caracteres cada.", interessesAutores: "Até 20 autores, de até 80 caracteres cada." };
@@ -94,7 +95,7 @@ function Dados() {
         <Field label="Gêneros de interesse" erro={erros.interessesGeneros} dica="Separe por vírgula. Usados para escolher as promoções."><Input {...campo("generos")} /></Field>
         <Field label="Autores de interesse" erro={erros.interessesAutores} dica="Separe por vírgula."><Input {...campo("autores")} /></Field>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button type="submit" disabled={salvando}>Salvar perfil</Button>
+          <Button type="submit" aria-disabled={salvando}>Salvar perfil</Button>
           <Situacao envio={envio} salvo="Perfil salvo." />
         </div>
       </form>
@@ -110,7 +111,7 @@ function Aparencia() {
   return (
     <Card titulo="Aparência e acessibilidade" num="02">
       <div className="space-y-4">
-        <Field label="Tema"><Select value={perfil?.tema ?? "system"} disabled={salvando} onChange={(e) => { const tema = e.target.value as Tema; enviar(() => atualizarPerfil({ tema })); }}>{TEMAS.map((t) => <option key={t} value={t}>{ROTULO_TEMA[t]}</option>)}</Select></Field>
+        <Field label="Tema"><Select value={perfil?.tema ?? "system"} onChange={(e) => { if (salvando) return; const tema = e.target.value as Tema; enviar(() => atualizarPerfil({ tema })); }}>{TEMAS.map((t) => <option key={t} value={t}>{ROTULO_TEMA[t]}</option>)}</Select></Field>
         <Situacao envio={envio} salvo="Tema salvo." />
         <Field label="Tamanho da fonte"><Select value={fonte} onChange={(e) => { const v = e.target.value as Fonte; setFonte(v); salvarFonte(v); }}>{FONTES.map((f) => <option key={f.valor} value={f.valor}>{f.rotulo}</option>)}</Select></Field>
         <label className="flex min-h-11 cursor-pointer items-center gap-3">

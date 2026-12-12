@@ -7,7 +7,7 @@ export function UserBadge({ grande, semNome, className = "" }: { grande?: boolea
   const tamanho = grande ? "h-16 w-16 text-h2" : "h-10 w-10";
   if (carregando)
     return (
-      <div role="status" aria-label="Carregando seu nome e foto" className={`flex min-w-0 items-center gap-2 ${className}`}>
+      <div aria-hidden="true" className={`flex min-w-0 items-center gap-2 ${className}`}>
         <span className={`shrink-0 animate-pulse border bg-soft ${tamanho}`} />
         {!semNome && <span className="h-5 w-24 min-w-0 animate-pulse bg-soft" />}
       </div>

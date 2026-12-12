@@ -3,6 +3,8 @@ import { api } from "../api";
 import { useAsync } from "../hooks";
 import { Card, Icon } from "../ui";
 
+export const AVISO_AFILIACAO = "Links podem conter afiliação.";
+
 export function ListaLojas({ links, className = "" }: { links: BuyLink[]; className?: string }) {
   return (
     <ul className={`space-y-2 ${className}`}>
@@ -25,7 +27,7 @@ export function BuyLinks({ isbn, titulo }: { isbn: string | null; titulo: string
       {loading && !data ? <p role="status">Procurando lojas…</p> : error ? <p role="alert">Não foi possível carregar as lojas agora.</p> : data?.length ? (
         <ListaLojas links={data} />
       ) : <p>Nenhuma loja encontrada para este livro.</p>}
-      <p className="mt-4 border-t pt-3 text-small text-muted">Links podem conter afiliação.</p>
+      <p className="mt-4 border-t pt-3 text-small text-muted">{AVISO_AFILIACAO}</p>
     </Card>
   );
 }

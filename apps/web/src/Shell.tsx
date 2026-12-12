@@ -36,6 +36,7 @@ export function Shell() {
       <a href="#conteudo" className="sr-only z-50 bg-accent p-3 font-extrabold text-on-accent focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Pular para o conteúdo</a>
       <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 flex border-t-4 bg-bg md:inset-y-0 md:right-auto md:w-60 md:flex-col md:border-r md:border-t-0 md:px-4 md:py-6">
         <Logo className="mb-8 hidden h-10 self-start text-fg md:block" />
+        {/* shortcut: no celular o rótulo do menu tem teto em 3vw e não acompanha a fonte grande; rever se o menu ganhar mais espaço */}
         {ITENS.map((i, n) => (
           <NavLink
             key={i.to} to={i.to}
