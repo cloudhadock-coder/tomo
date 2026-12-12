@@ -36,8 +36,8 @@ describe("armazenamento", () => {
     expect(sessionStorage.getItem("outra")).toBe("1");
   });
   it("cota estourada vira mensagem clara", () => {
-    const espiao = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("cheio", "QuotaExceededError"); });
+    vi.stubGlobal("sessionStorage", { setItem: () => { throw new DOMException("cheio", "QuotaExceededError"); } });
     expect(() => gravarFoto("u1", "data:image/jpeg;base64,AA")).toThrow(/espaço/);
-    espiao.mockRestore();
+    vi.unstubAllGlobals();
   });
 });
