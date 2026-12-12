@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { ReviewSchema, type Book } from "@tomo/shared";
 import { api } from "../api";
 import { Button, Card, Field, Icon, Textarea, useToast } from "../ui";
+import { UserBadge } from "./UserBadge";
 
 export function ReviewForm({ livro, aoSalvar }: { livro: Book; aoSalvar: () => void }) {
   const aviso = useToast();
@@ -26,6 +27,7 @@ export function ReviewForm({ livro, aoSalvar }: { livro: Book; aoSalvar: () => v
   return (
     <Card titulo="Resenha" num="03">
       <form onSubmit={enviar} noValidate className="space-y-4">
+        <UserBadge />
         <fieldset className="min-w-0">
           <legend className="mb-1 text-small font-extrabold uppercase tracking-wider">Nota</legend>
           <div className="flex flex-wrap">

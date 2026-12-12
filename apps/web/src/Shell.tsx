@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
 import { Tutorial } from "./components/Tutorial";
+import { UserBadge } from "./components/UserBadge";
 import { Icon, Logo, useToast, type IconName } from "./ui";
 
 const ITENS: { to: string; rotulo: string; icone: IconName }[] = [
@@ -32,10 +33,6 @@ export function Shell() {
   return (
     <>
       <a href="#conteudo" className="sr-only z-50 bg-accent p-3 font-extrabold text-on-accent focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Pular para o conteúdo</a>
-      <header className="flex items-center justify-between border-b px-4 py-3 md:hidden">
-        <Logo className="h-8 text-fg" />
-        <button type="button" onClick={() => setTutorial(true)} className="grid min-h-11 min-w-11 place-items-center" aria-label="Abrir tutorial"><Icon nome="help" /></button>
-      </header>
       <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 flex border-t-4 bg-bg md:inset-y-0 md:right-auto md:w-60 md:flex-col md:border-r md:border-t-0 md:px-4 md:py-6">
         <Logo className="mb-8 hidden h-10 self-start text-fg md:block" />
         {ITENS.map((i, n) => (
@@ -54,6 +51,13 @@ export function Shell() {
         </div>
       </nav>
       <div className="md:pl-60">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 md:px-10">
+          <Logo className="h-8 text-fg md:hidden" />
+          <div className="ml-auto flex min-w-0 max-w-full items-center justify-end gap-2">
+            <UserBadge />
+            <button type="button" onClick={() => setTutorial(true)} className="grid min-h-11 min-w-11 shrink-0 place-items-center md:hidden" aria-label="Abrir tutorial"><Icon nome="help" /></button>
+          </div>
+        </header>
         <main id="conteudo" tabIndex={-1} className="mx-auto max-w-6xl px-4 pb-28 pt-8 outline-none md:px-10 md:pb-16">
           {erroPerfil && (
             <p role="alert" className="mb-6 border-4 border-fg p-4 font-semibold">

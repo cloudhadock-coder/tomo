@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { Book, Status } from "@tomo/shared";
 import { api } from "../api";
 import { ROTULO_STATUS } from "../components/BookResult";
+import { UserBadge } from "../components/UserBadge";
 import { useAsync, useTitulo } from "../hooks";
 import { formatData, percentual } from "../lib/format";
 import { buttonClass, Cover, Icon, Progress, Tabs } from "../ui";
@@ -43,7 +44,7 @@ export default function Biblioteca() {
   return (
     <>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div><p className="rotulo mb-2"><span className="text-fg">02</span> · Biblioteca</p><h1>Sua estante</h1></div>
+        <div className="min-w-0"><p className="rotulo mb-2"><span className="text-fg">02</span> · Biblioteca</p><h1>Sua estante</h1><UserBadge className="mt-3" /></div>
         <Link to="/busca" className={buttonClass("primary")}><Icon nome="plus" /> Adicionar livro</Link>
       </header>
       <Tabs itens={[...ABAS]} valor={aba} onChange={setAba} rotulo="Status dos livros">
