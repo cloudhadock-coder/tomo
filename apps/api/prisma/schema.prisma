@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Status {
+  WANT
+  READING
+  READ
+}
+
+enum Tema {
+  light
+  dark
+  system
+}
+
+model User {
+  id       String   @id @default(cuid())
+  email    String   @unique
+  criadoEm DateTime @default(now())
+
+  profile         Profile?
+  consents        Consent[]
+  sessions        Session[]
+  books           Book[]
+  readingSessions ReadingSession[]
+}
+
+model Profile {
+  userId        String  @id
+  nome          String?
+  avatarUrl     String?
+  bio           String?
+  metaAnual     Int     @default(12)
+  tema          Tema    @default(system)
+  tutorialVisto Boolean @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Consent {
+  id             String   @id @default(cuid())
+  userId         String
+  versaoPolitica String
+  aceitoEm       DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Código de login: só o hash é guardado. Sem FK (existe antes do usuário); apagado junto com a conta por e-mail.
+model OtpCode {
+  id             String    @id @default(cuid())
+  email          String
+  codeHash       String
+  expiraEm       DateTime
+  tentativas     Int       @default(0)
+  usadoEm        DateTime?
+  criadoEm       DateTime  @default(now())
+  versaoPolitica String
+  consentidoEm   DateTime
+
+  @@index([email, criadoEm])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  criadoEm  DateTime @default(now())
+  expiraEm  DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Book {
+  id            String    @id @default(cuid())
+  userId        String
+  titulo        String
+  autores       String[]
+  generos       String[]
+  isbn          String?
+  capaUrl       String?
+  openLibraryId String?
+  totalPaginas  Int?
+  status        Status    @default(WANT)
+  paginaAtual   Int       @default(0)
+  dataInicio    DateTime?
+  dataFim       DateTime?
+  criadoEm      DateTime  @default(now())
+  atualizadoEm  DateTime  @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  review   Review?
+  sessions ReadingSession[]
+
+  @@index([userId, status])
+}
+
+model Review {
+  bookId       String   @id
+  nota         Int
+  texto        String   @default("")
+  atualizadoEm DateTime @updatedAt
+
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+}
+
+model ReadingSession {
+  id      String    @id @default(cuid())
+  userId  String
+  bookId  String
+  inicio  DateTime
+  fim     DateTime?
+  minutos Int
+  paginas Int?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([userId, inicio])
+  @@index([bookId])
+}
+
+// Cache de APIs externas (Open Library, Google Books). Sem dados do usuário.
+model ApiCache {
+  chave    String   @id
+  json     Json
+  expiraEm DateTime
+}
