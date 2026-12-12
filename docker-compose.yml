@@ -1,0 +1,49 @@
+# Dev (só banco):      docker compose up -d db
+# Stack completa:      docker compose up -d --build        (web em http://localhost:8080)
+# Com e-mail de teste: docker compose --profile dev up -d  (Mailpit: http://localhost:8025, defina SMTP_URL=smtp://mailpit:1025)
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: tomo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copie .env.example para .env}
+      POSTGRES_DB: tomo
+    ports: ["127.0.0.1:5432:5432"] # só para dev local; remova em produção
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tomo -d tomo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: { context: ., dockerfile: Dockerfile.api }
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://tomo:${POSTGRES_PASSWORD}@db:5432/tomo
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://localhost:8080}
+      TRUST_PROXY_HOPS: 1 # um proxy (nginx do web) à frente: o IP é o último de X-Forwarded-For
+      AUTH_RATE_MAX: ${AUTH_RATE_MAX:-10}
+      OTP_PEPPER: ${OTP_PEPPER:-} # a api recusa subir sem
+      SMTP_URL: ${SMTP_URL:-} # obrigatório em produção
+      MAIL_FROM: ${MAIL_FROM:-Tomo <nao-responda@tomo.local>}
+      GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
+      AMAZON_AFFILIATE_TAG: ${AMAZON_AFFILIATE_TAG:-}
+      SHOPEE_AFFILIATE_ID: ${SHOPEE_AFFILIATE_ID:-}
+      MERCADOLIVRE_AFFILIATE_ID: ${MERCADOLIVRE_AFFILIATE_ID:-}
+    expose: ["3000"]
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile } # nginx serve o build e faz proxy de /api -> api:3000 (sem o prefixo)
+    depends_on: [api]
+    ports: ["8080:80"]
+
+  mailpit:
+    image: axllent/mailpit
+    profiles: [dev]
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+
+volumes:
+  pgdata:

@@ -1,0 +1,9 @@
+# Lido pelo BuildKit junto de Dockerfile.api (contexto = raiz do repo).
+**/node_modules
+**/dist
+.env
+.env.*
+apps/web
+e2e
+brand
+docs
