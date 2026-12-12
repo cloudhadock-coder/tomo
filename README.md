@@ -92,7 +92,7 @@ docs             openapi.yaml e revisões
 
 ## Testes
 
-- `npm test`: 50 testes na api e 27 no web.
+- `npm test`: testes da api e do web.
 - E2E (cadastro, login por OTP, livro, cronômetro, exportação e exclusão), com o stack do compose de pé:
 
   ```sh

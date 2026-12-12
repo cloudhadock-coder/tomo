@@ -1,11 +1,9 @@
 import type { FastifyPluginAsync } from "fastify";
-import { z } from "zod";
 import { prisma } from "../db.js";
 import { naoEncontrado } from "../errors.js";
 import { filtrar } from "../promocoes.js";
 import * as ser from "../serialize.js";
-
-const IdParams = z.object({ id: z.string().min(1).max(64) });
+import { IdParams } from "./books.js";
 
 export const promocaoRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("preHandler", app.exigirLogin);

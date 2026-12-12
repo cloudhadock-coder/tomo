@@ -514,7 +514,7 @@ components:
       type: object
       required: [versao, atualizadaEm, texto]
       properties:
-        versao: { type: string, examples: ['2026-01'] }
+        versao: { type: string, examples: ['2026-12'] }
         atualizadaEm: { type: string, format: date-time }
         texto: { type: string }
     DeleteAccount:

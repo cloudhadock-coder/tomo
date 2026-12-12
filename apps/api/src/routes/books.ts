@@ -9,7 +9,7 @@ import { aplicarProgresso } from "../progress.js";
 import * as ser from "../serialize.js";
 import { limite } from "./search.js";
 
-const IdParams = z.object({ id: z.string().min(1).max(64) });
+export const IdParams = z.object({ id: z.string().min(1).max(64) });
 const data = (s: string | null | undefined): Date | null | undefined => (s == null ? s : new Date(s));
 
 export const bookRoutes: FastifyPluginAsync = async (app) => {

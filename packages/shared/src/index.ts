@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const STATUS = ["WANT", "READING", "READ"] as const;
 export const TEMAS = ["light", "dark", "system"] as const;
-export const POLITICA_VERSAO_ATUAL = "2026-01"; // shortcut: versão fixa em código, mover para o banco ao ter mais de uma política
+export const POLITICA_VERSAO_ATUAL = "2026-12"; // shortcut: versão fixa em código, mover para o banco ao ter mais de uma política
 export const OTP_TAMANHO = 6;
 export const OTP_TTL_MIN = 10;
 export const OTP_MAX_TENTATIVAS = 5;

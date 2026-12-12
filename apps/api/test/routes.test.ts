@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { ExportSchema, PolicySchema, StatsSchema, BookSchema, UserSchema } from "@tomo/shared";
+import { ExportSchema, PolicySchema, StatsSchema, BookSchema, UserSchema, POLITICA_VERSAO_ATUAL } from "@tomo/shared";
 
 const temBanco = !!process.env.DATABASE_URL;
 const ORIGIN = { origin: "http://localhost:5173" };
@@ -105,7 +105,7 @@ describe.skipIf(!temBanco)("rotas (Postgres)", () => {
     expect(v.statusCode).toBe(200);
     expect(v.json().consentimento.versaoPolitica).toBe("2099-01");
     const exp = ExportSchema.parse((await req(`tomo_session=${v.cookies[0].value}`, "GET", "/me/export")).json());
-    expect(exp.consentimentos.map((c) => c.versaoPolitica)).toEqual(["2026-01", "2099-01"]);
+    expect(exp.consentimentos.map((c) => c.versaoPolitica)).toEqual([POLITICA_VERSAO_ATUAL, "2099-01"]);
   });
 
   it("sessão de login expirada é recusada e a limpeza apaga o que venceu", async () => {
