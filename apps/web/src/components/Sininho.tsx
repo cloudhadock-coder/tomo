@@ -46,9 +46,9 @@ export function Sininho() {
             <ul className="space-y-4">
               {data.map((p) => (
                 <li key={p.id} className="border bg-surface p-3">
-                  <div className="flex gap-3">
+                  <div className="flex flex-wrap gap-3">
                     <Cover src={p.capaUrl} titulo={p.titulo} className="w-16 shrink-0 self-start" />
-                    <div className="min-w-0 flex-1 break-words">
+                    <div className="min-w-0 flex-1 basis-40 break-words">
                       <Badge tom={p.lida ? "neutral" : "accent"}>{p.lida ? "Lida" : "Nova"}</Badge>
                       <h3 className="mt-1">{p.titulo}</h3>
                       <p className="text-small text-muted">{p.autor}</p>

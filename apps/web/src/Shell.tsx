@@ -39,7 +39,7 @@ export function Shell() {
         {ITENS.map((i, n) => (
           <NavLink
             key={i.to} to={i.to}
-            className={({ isActive }) => `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 border-t-8 text-[0.6875rem] font-extrabold uppercase tracking-wider md:min-h-12 md:flex-none md:flex-row md:justify-start md:gap-3 md:border-l-8 md:border-t-0 md:px-3 md:text-small ${isActive ? "border-primary bg-surface" : "border-transparent text-muted hover:text-fg"}`}
+            className={({ isActive }) => `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 border-t-8 text-[min(0.6875rem,3vw)] font-extrabold uppercase md:tracking-wider md:min-h-12 md:flex-none md:flex-row md:justify-start md:gap-3 md:border-l-8 md:border-t-0 md:px-3 md:text-small ${isActive ? "border-primary bg-surface" : "border-transparent text-muted hover:text-fg"}`}
           >
             <span className="hidden text-muted md:inline" aria-hidden="true">0{n + 1}</span>
             <Icon nome={i.icone} />
