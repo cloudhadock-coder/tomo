@@ -11,6 +11,7 @@ import { authRoutes, COOKIE } from "./routes/auth.js";
 import { meRoutes } from "./routes/me.js";
 import { bookRoutes } from "./routes/books.js";
 import { searchRoutes } from "./routes/search.js";
+import { promocaoRoutes } from "./routes/promocoes.js";
 
 declare module "fastify" {
   interface FastifyRequest { userId: string }
@@ -48,5 +49,6 @@ export async function buildApp(opts: { enviar?: EnviarCodigo; logger?: boolean }
   app.register(meRoutes);
   app.register(bookRoutes);
   app.register(searchRoutes);
+  app.register(promocaoRoutes);
   return app;
 }

@@ -1,5 +1,6 @@
-import type { Book, ReadingSession, User } from "@tomo/shared";
-import type { Book as BookRow, Consent, Profile, ReadingSession as SessionRow, Review, User as UserRow } from "@prisma/client";
+import type { Book, Promocao, ReadingSession, User } from "@tomo/shared";
+import type { Book as BookRow, Consent, Profile, Promocao as PromocaoRow, ReadingSession as SessionRow, Review, User as UserRow } from "@prisma/client";
+import { buyLinks } from "./buyLinks.js";
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
@@ -22,4 +23,8 @@ export const book = (b: BookRow & { review: Review | null }): Book => ({
 
 export const readingSession = (s: SessionRow): ReadingSession => ({
   id: s.id, bookId: s.bookId, inicio: s.inicio.toISOString(), fim: iso(s.fim), minutos: s.minutos, paginas: s.paginas,
+});
+
+export const promocao = ({ id, titulo, autor, generos, descricao, capaUrl, isbn, precoPromocional }: PromocaoRow, lida: boolean): Promocao => ({
+  id, titulo, autor, generos, descricao, capaUrl, isbn, precoPromocional: precoPromocional?.toNumber() ?? null, lida, links: buyLinks({ isbn, title: titulo }),
 });

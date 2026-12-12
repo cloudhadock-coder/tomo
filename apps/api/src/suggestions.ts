@@ -3,12 +3,12 @@ import { olBuscar } from "./externas.js";
 
 type Livro = { titulo: string; autores: string[]; generos: string[]; openLibraryId: string | null; isbn: string | null };
 
-const top = (itens: string[][], n: number) => {
+export const top = (itens: string[][], n: number) => {
   const c = new Map<string, number>();
   for (const i of itens.flat()) c.set(i, (c.get(i) ?? 0) + 1);
   return [...c].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k);
 };
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+export const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 // Sugere a partir dos 2 gêneros e 2 autores mais frequentes; sem histórico (ou sem resultado) cai nos populares.
 export async function sugerir(meus: Livro[], max = 12): Promise<SearchBook[]> {

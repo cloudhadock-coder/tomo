@@ -138,6 +138,21 @@ export const BuyLinksQuerySchema = z
 export const BuyLinkSchema = z.object({ loja: z.string(), url: urlHttp });
 export const BuyLinksSchema = z.array(BuyLinkSchema);
 
+// Promoções
+export const PromocaoSchema = z.object({
+  id,
+  titulo: z.string(),
+  autor: z.string(),
+  generos: z.array(z.string()),
+  descricao: z.string(),
+  capaUrl: urlHttp.nullable(),
+  isbn: z.string().nullable(),
+  precoPromocional: z.number().positive().nullable(), // em reais
+  lida: z.boolean(),
+  links: BuyLinksSchema,
+});
+export const PromocoesSchema = z.array(PromocaoSchema);
+
 // LGPD
 export const PolicySchema = z.object({ versao: z.string(), atualizadaEm: isoDate, texto: z.string() });
 export const ExportSchema = z.object({
@@ -147,6 +162,7 @@ export const ExportSchema = z.object({
   books: z.array(BookSchema),
   sessions: z.array(SessionSchema),
   consentimentos: z.array(UserSchema.shape.consentimento),
+  promocoesLidas: z.array(z.object({ promocaoId: id, titulo: z.string(), autor: z.string(), lidaEm: isoDate })),
 });
 export const DeleteAccountSchema = z.object({ confirm: z.literal(CONFIRM_EXCLUSAO) });
 
@@ -169,5 +185,6 @@ export type Stats = z.infer<typeof StatsSchema>;
 export type SearchBook = z.infer<typeof SearchBookSchema>;
 export type SearchBookDetail = z.infer<typeof SearchBookDetailSchema>;
 export type BuyLink = z.infer<typeof BuyLinkSchema>;
+export type Promocao = z.infer<typeof PromocaoSchema>;
 export type Policy = z.infer<typeof PolicySchema>;
 export type ExportData = z.infer<typeof ExportSchema>;

@@ -10,6 +10,7 @@
     "test": "vitest run",
     "db:migrate": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js migrate dev",
     "db:deploy": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js migrate deploy",
+    "db:seed": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js db execute --file prisma/seed.sql --schema prisma/schema.prisma",
     "db:generate": "prisma generate"
   },
   "dependencies": {

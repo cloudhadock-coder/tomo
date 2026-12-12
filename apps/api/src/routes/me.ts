@@ -21,19 +21,20 @@ export const meRoutes: FastifyPluginAsync = async (app) => {
   });
 
   app.get("/me/export", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req) => {
-    const [user, profile, books, sessions] = await Promise.all([
+    const [user, profile, books, sessions, lidas] = await Promise.all([
       usuario(req.userId),
       perfil(req.userId),
       prisma.book.findMany({ where: { userId: req.userId }, include: { review: true }, orderBy: { criadoEm: "asc" } }),
       prisma.readingSession.findMany({ where: { userId: req.userId }, orderBy: { inicio: "asc" } }),
+      prisma.promocaoLida.findMany({ where: { userId: req.userId }, include: { promocao: true }, orderBy: { lidaEm: "asc" } }),
     ]);
-    return { geradoEm: new Date().toISOString(), user: ser.user(user), profile: ser.profile(profile), books: books.map(ser.book), sessions: sessions.map(ser.readingSession), consentimentos: ser.consentimentos(user) };
+    return { geradoEm: new Date().toISOString(), user: ser.user(user), profile: ser.profile(profile), books: books.map(ser.book), sessions: sessions.map(ser.readingSession), consentimentos: ser.consentimentos(user), promocoesLidas: lidas.map((l) => ({ promocaoId: l.promocaoId, titulo: l.promocao.titulo, autor: l.promocao.autor, lidaEm: l.lidaEm.toISOString() })) };
   });
 
   app.delete("/me", async (req, reply) => {
     DeleteAccountSchema.parse(req.body);
     const { email } = await usuario(req.userId);
-    // cascata remove perfil, consentimentos, sessões de login, livros, resenhas e sessões de leitura
+    // cascata remove perfil, consentimentos, sessões de login, livros, resenhas, sessões de leitura e promoções lidas
     await prisma.$transaction([prisma.user.delete({ where: { id: req.userId } }), prisma.otpCode.deleteMany({ where: { email } })]);
     return reply.clearCookie(COOKIE, cookieOpts).code(204).send();
   });
