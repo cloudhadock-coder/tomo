@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Inter variável, só latin, self-hosted (sem Google Fonts). */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/fonts/inter-latin-wght.woff2") format("woff2"); }
+
+@layer base {
+  html { font-size: 100%; -webkit-text-size-adjust: 100%; }
+  html[data-font="sm"] { font-size: 87.5%; }
+  html[data-font="lg"] { font-size: 118.75%; }
+  html[data-font="xl"] { font-size: 137.5%; }
+  body { @apply bg-bg font-sans text-body text-fg antialiased; }
+  h1 { @apply text-h1; } h2 { @apply text-h2; } h3 { @apply text-h3; }
+  :focus-visible { outline: 3px solid rgb(var(--fg)); outline-offset: 3px; }
+  input[type="search"]::-webkit-search-cancel-button { appearance: none; }
+  ::selection { background: rgb(var(--accent)); color: rgb(var(--on-accent)); }
+  dialog::backdrop { background: rgb(var(--scrim) / 0.72); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+}
+
+@layer components {
+  /* grid rígido de 12 colunas (4 no mobile) */
+  .grid-12 { @apply grid grid-cols-4 gap-x-4 md:grid-cols-12 md:gap-x-6; }
+  .grid-12 > * { min-width: 0; }
+  .rotulo { @apply text-small font-extrabold uppercase tracking-[0.14em] text-muted; }
+  .glass { @apply border bg-surface; }
+}

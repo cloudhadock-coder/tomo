@@ -1,0 +1,11 @@
+# Lido pelo BuildKit junto de apps/web/Dockerfile (contexto = raiz do repo).
+**/node_modules
+**/dist
+.git
+e2e
+docs
+brand/out
+brand/node_modules
+apps/api
+.env
+.env.*

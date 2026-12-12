@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tomo — seu diário de leitura</title>
+    <meta name="description" content="Tomo: organize sua estante, registre o tempo de leitura, acompanhe sua meta anual e descubra o próximo livro." />
+    <meta name="theme-color" content="#FBF6EC" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14110F" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" href="/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Aplica tema, contraste e fonte antes da pintura (evita flash). Espelha src/prefs.ts.
+      try {
+        var d = document.documentElement, s = localStorage, t = s.getItem("tomo.tema") || "system";
+        d.dataset.theme = t === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t;
+        if (s.getItem("tomo.contraste") === "1") d.dataset.contrast = "high";
+        d.dataset.font = s.getItem("tomo.fonte") || "md";
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

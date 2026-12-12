@@ -1,0 +1,64 @@
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { useAuth } from "./auth";
+import { Tutorial } from "./components/Tutorial";
+import { Icon, Logo, useToast, type IconName } from "./ui";
+
+const ITENS: { to: string; rotulo: string; icone: IconName }[] = [
+  { to: "/painel", rotulo: "Painel", icone: "chart" },
+  { to: "/biblioteca", rotulo: "Biblioteca", icone: "shelf" },
+  { to: "/busca", rotulo: "Busca", icone: "search" },
+  { to: "/sugestoes", rotulo: "Sugestões", icone: "spark" },
+  { to: "/perfil", rotulo: "Perfil", icone: "user" },
+];
+
+export type ShellCtx = { abrirTutorial: () => void };
+
+/** Moldura autenticada: navegação inferior no mobile, lateral a partir de md; mesmo <nav>, só muda o CSS. */
+export function Shell() {
+  const { perfil, atualizarPerfil } = useAuth();
+  const aviso = useToast();
+  const [tutorial, setTutorial] = useState(false);
+  const { pathname } = useLocation();
+
+  useEffect(() => { if (perfil && !perfil.tutorialVisto) setTutorial(true); }, [perfil?.tutorialVisto]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { document.getElementById("conteudo")?.focus({ preventScroll: false }); window.scrollTo(0, 0); }, [pathname]);
+
+  const fechar = () => {
+    setTutorial(false);
+    if (perfil && !perfil.tutorialVisto) atualizarPerfil({ tutorialVisto: true }).catch(() => aviso("erro", "Não foi possível salvar que você viu o tutorial."));
+  };
+
+  return (
+    <>
+      <a href="#conteudo" className="sr-only z-50 bg-accent p-3 font-extrabold text-on-accent focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Pular para o conteúdo</a>
+      <header className="flex items-center justify-between border-b px-4 py-3 md:hidden">
+        <Logo className="h-8 text-fg" />
+        <button type="button" onClick={() => setTutorial(true)} className="grid min-h-11 min-w-11 place-items-center" aria-label="Abrir tutorial"><Icon nome="help" /></button>
+      </header>
+      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 flex border-t-4 bg-bg md:inset-y-0 md:right-auto md:w-60 md:flex-col md:border-r md:border-t-0 md:px-4 md:py-6">
+        <Logo className="mb-8 hidden h-10 self-start text-fg md:block" />
+        {ITENS.map((i, n) => (
+          <NavLink
+            key={i.to} to={i.to}
+            className={({ isActive }) => `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 border-t-8 text-[0.6875rem] font-extrabold uppercase tracking-wider md:min-h-12 md:flex-none md:flex-row md:justify-start md:gap-3 md:border-l-8 md:border-t-0 md:px-3 md:text-small ${isActive ? "border-primary bg-surface" : "border-transparent text-muted hover:text-fg"}`}
+          >
+            <span className="hidden text-muted md:inline" aria-hidden="true">0{n + 1}</span>
+            <Icon nome={i.icone} />
+            {i.rotulo}
+          </NavLink>
+        ))}
+        <div className="mt-auto hidden space-y-1 pt-6 md:block">
+          <button type="button" onClick={() => setTutorial(true)} className="flex min-h-11 items-center gap-2 text-small font-semibold underline underline-offset-4"><Icon nome="help" /> Tutorial</button>
+          <NavLink to="/privacidade" className="flex min-h-11 items-center text-small font-semibold underline underline-offset-4">Privacidade</NavLink>
+        </div>
+      </nav>
+      <div className="md:pl-60">
+        <main id="conteudo" tabIndex={-1} className="mx-auto max-w-6xl px-4 pb-28 pt-8 outline-none md:px-10 md:pb-16">
+          <Outlet context={{ abrirTutorial: () => setTutorial(true) } satisfies ShellCtx} />
+        </main>
+      </div>
+      <Tutorial aberto={tutorial} onFechar={fechar} />
+    </>
+  );
+}
