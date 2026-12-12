@@ -10,41 +10,61 @@ import { Badge, Button, Card, Dialog, Field, Icon, Input, Select, Textarea, useT
 
 const ROTULO_TEMA: Record<Tema, string> = { system: "Seguir o sistema", light: "Claro", dark: "Escuro" };
 
-function Avatar({ url, nome }: { url: string | null; nome: string }) {
-  const [falhou, setFalhou] = useState(false);
-  return url && /^https?:\/\//i.test(url) && !falhou ? (
-    <img src={url} alt="" width={96} height={96} loading="lazy" referrerPolicy="no-referrer" onError={() => setFalhou(true)} className="h-24 w-24 border object-cover" />
-  ) : (
-    <span aria-hidden="true" className="grid h-24 w-24 place-items-center border bg-primary text-h1 text-on-primary">{(nome.trim()[0] ?? "T").toUpperCase()}</span>
+type Envio = { fase: "parado" | "salvando" | "salvo" } | { fase: "erro"; msg: string };
+
+/** Estado visível de um salvamento, mostrado junto do controle que o disparou. */
+function useEnvio() {
+  const [envio, setEnvio] = useState<Envio>({ fase: "parado" });
+  return {
+    envio,
+    salvando: envio.fase === "salvando",
+    reiniciar: () => setEnvio({ fase: "parado" }),
+    falhar: (msg: string) => setEnvio({ fase: "erro", msg }),
+    async enviar(f: () => Promise<void>) {
+      setEnvio({ fase: "salvando" });
+      try { await f(); setEnvio({ fase: "salvo" }); } catch (e) { setEnvio({ fase: "erro", msg: (e as Error).message }); }
+    },
+  };
+}
+
+function Situacao({ envio, salvo }: { envio: Envio; salvo: string }) {
+  return (
+    <>
+      <p role="status" className="text-small font-semibold">{envio.fase === "salvando" ? "Salvando…" : envio.fase === "salvo" ? salvo : ""}</p>
+      {envio.fase === "erro" && <p role="alert" className="flex items-start gap-2 text-small font-semibold"><Icon nome="alert" />{envio.msg}</p>}
+    </>
   );
 }
 
 function Dados() {
   const { perfil, atualizarPerfil } = useAuth();
-  const aviso = useToast();
-  const [f, setF] = useState({ nome: perfil?.nome ?? "", avatarUrl: perfil?.avatarUrl ?? "", bio: perfil?.bio ?? "", metaAnual: String(perfil?.metaAnual ?? 0) });
+  const { envio, salvando, reiniciar, falhar, enviar } = useEnvio();
+  const [f, setF] = useState({ nome: perfil?.nome ?? "", bio: perfil?.bio ?? "", metaAnual: String(perfil?.metaAnual ?? 0) });
   const [erros, setErros] = useState<Record<string, string>>({});
-  const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
+  const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => { setF({ ...f, [k]: e.target.value }); reiniciar(); } });
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
-    const r = ProfileUpdateSchema.safeParse({ nome: f.nome.trim() || null, avatarUrl: f.avatarUrl.trim() || null, bio: f.bio.trim() || null, metaAnual: f.metaAnual === "" ? NaN : Number(f.metaAnual) });
+    const r = ProfileUpdateSchema.safeParse({ nome: f.nome.trim() || null, bio: f.bio.trim() || null, metaAnual: f.metaAnual === "" ? NaN : Number(f.metaAnual) });
     if (!r.success) {
-      const msg: Record<string, string> = { nome: "Até 80 caracteres.", avatarUrl: "Informe uma URL completa, começando com https://.", bio: "Até 500 caracteres.", metaAnual: "Informe um número inteiro de 0 a 1000." };
+      const msg: Record<string, string> = { nome: "Até 80 caracteres.", bio: "Até 500 caracteres.", metaAnual: "Informe um número inteiro de 0 a 1000." };
+      falhar("Nada foi salvo. Corrija os campos marcados.");
       return setErros(Object.fromEntries(r.error.issues.map((i) => [String(i.path[0]), msg[String(i.path[0])] ?? i.message])));
     }
     setErros({});
-    try { await atualizarPerfil(r.data); aviso("ok", "Perfil salvo."); } catch (err) { aviso("erro", (err as Error).message); }
+    await enviar(() => atualizarPerfil(r.data));
   }
 
   return (
     <Card titulo="Seus dados" num="01">
       <form onSubmit={salvar} noValidate className="space-y-4">
-        <div className="flex items-center gap-4"><Avatar url={f.avatarUrl.trim() || null} nome={f.nome || perfil?.nome || ""} /><Field label="URL do avatar" erro={erros.avatarUrl} className="flex-1"><Input type="url" inputMode="url" {...campo("avatarUrl")} /></Field></div>
         <Field label="Nome" erro={erros.nome}><Input autoComplete="name" maxLength={80} {...campo("nome")} /></Field>
         <Field label="Bio" erro={erros.bio} dica="Até 500 caracteres."><Textarea rows={3} maxLength={500} {...campo("bio")} /></Field>
         <Field label="Meta anual (livros)" erro={erros.metaAnual} className="max-w-48"><Input inputMode="numeric" {...campo("metaAnual")} /></Field>
-        <Button type="submit">Salvar perfil</Button>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Button type="submit" disabled={salvando}>Salvar perfil</Button>
+          <Situacao envio={envio} salvo="Perfil salvo." />
+        </div>
       </form>
     </Card>
   );
@@ -52,13 +72,14 @@ function Dados() {
 
 function Aparencia() {
   const { perfil, atualizarPerfil } = useAuth();
-  const aviso = useToast();
+  const { envio, salvando, enviar } = useEnvio();
   const [fonte, setFonte] = useState<Fonte>(lerFonte);
   const [contraste, setContraste] = useState(lerContraste);
   return (
     <Card titulo="Aparência e acessibilidade" num="02">
       <div className="space-y-4">
-        <Field label="Tema"><Select value={perfil?.tema ?? "system"} onChange={(e) => atualizarPerfil({ tema: e.target.value as Tema }).catch((err) => aviso("erro", err.message))}>{TEMAS.map((t) => <option key={t} value={t}>{ROTULO_TEMA[t]}</option>)}</Select></Field>
+        <Field label="Tema"><Select value={perfil?.tema ?? "system"} disabled={salvando} onChange={(e) => { const tema = e.target.value as Tema; enviar(() => atualizarPerfil({ tema })); }}>{TEMAS.map((t) => <option key={t} value={t}>{ROTULO_TEMA[t]}</option>)}</Select></Field>
+        <Situacao envio={envio} salvo="Tema salvo." />
         <Field label="Tamanho da fonte"><Select value={fonte} onChange={(e) => { const v = e.target.value as Fonte; setFonte(v); salvarFonte(v); }}>{FONTES.map((f) => <option key={f.valor} value={f.valor}>{f.rotulo}</option>)}</Select></Field>
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
           <input type="checkbox" checked={contraste} onChange={(e) => { setContraste(e.target.checked); salvarContraste(e.target.checked); }} className="h-6 w-6 accent-primary" />

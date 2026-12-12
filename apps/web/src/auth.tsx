@@ -8,6 +8,9 @@ type Auth = {
   carregando: boolean;
   user: User | null;
   perfil: Profile | null;
+  /** Falha ao carregar o perfil (mensagem para a tela); null quando não houve. */
+  erroPerfil: string | null;
+  recarregarPerfil: () => Promise<void>;
   entrar: (u: User) => Promise<void>;
   sair: () => Promise<void>;
   /** Limpa o estado local sem chamar a API (conta já excluída). */
@@ -22,10 +25,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [perfil, setPerfil] = useState<Profile | null>(null);
 
+  const [erroPerfil, setErroPerfil] = useState<string | null>(null);
+
+  // não lança: a falha vira estado, visível na moldura com "Tentar de novo"
   const carregarPerfil = useCallback(async () => {
-    const p = await api.perfil();
-    setPerfil(p);
-    salvarTema(p.tema); // o perfil manda: mantém o aparelho alinhado
+    setErroPerfil(null);
+    try {
+      const p = await api.perfil();
+      setPerfil(p);
+      salvarTema(p.tema); // o perfil manda: mantém o aparelho alinhado
+    } catch (e) {
+      setErroPerfil((e as Error).message);
+    }
   }, []);
   const limpar = useCallback(() => { setUser(null); setPerfil(null); salvarTimer(null); }, []);
 
@@ -43,5 +54,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (p.tema) salvarTema(novo.tema);
   }, []);
 
-  return <Ctx.Provider value={{ carregando, user, perfil, entrar, sair, limpar, atualizarPerfil }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ carregando, user, perfil, erroPerfil, recarregarPerfil: carregarPerfil, entrar, sair, limpar, atualizarPerfil }}>{children}</Ctx.Provider>;
 }

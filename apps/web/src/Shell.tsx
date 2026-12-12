@@ -16,7 +16,7 @@ export type ShellCtx = { abrirTutorial: () => void };
 
 /** Moldura autenticada: navegação inferior no mobile, lateral a partir de md; mesmo <nav>, só muda o CSS. */
 export function Shell() {
-  const { perfil, atualizarPerfil } = useAuth();
+  const { perfil, erroPerfil, recarregarPerfil, atualizarPerfil } = useAuth();
   const aviso = useToast();
   const [tutorial, setTutorial] = useState(false);
   const { pathname } = useLocation();
@@ -55,6 +55,11 @@ export function Shell() {
       </nav>
       <div className="md:pl-60">
         <main id="conteudo" tabIndex={-1} className="mx-auto max-w-6xl px-4 pb-28 pt-8 outline-none md:px-10 md:pb-16">
+          {erroPerfil && (
+            <p role="alert" className="mb-6 border-4 border-fg p-4 font-semibold">
+              Não foi possível carregar seu perfil. {erroPerfil} <button type="button" className="min-h-11 font-extrabold underline underline-offset-4" onClick={recarregarPerfil}>Tentar de novo</button>
+            </p>
+          )}
           <Outlet context={{ abrirTutorial: () => setTutorial(true) } satisfies ShellCtx} />
         </main>
       </div>
