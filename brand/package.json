@@ -1,0 +1,7 @@
+{
+  "name": "tomo-brand",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node contrast.mjs && node build.mjs" },
+  "devDependencies": { "sharp": "^0.34.0" }
+}
