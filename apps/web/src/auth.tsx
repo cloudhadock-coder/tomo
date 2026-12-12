@@ -3,6 +3,7 @@ import type { Profile, User } from "@tomo/shared";
 import { api, aoSessaoExpirar, ApiError } from "./api";
 import { salvarTema } from "./prefs";
 import { salvarTimer } from "./lib/timer";
+import { apagarFotos, gravarFoto, lerFoto, removerFoto } from "./lib/foto";
 
 type Auth = {
   carregando: boolean;
@@ -11,6 +12,10 @@ type Auth = {
   /** Falha ao carregar o perfil (mensagem para a tela); null quando não houve. */
   erroPerfil: string | null;
   recarregarPerfil: () => Promise<void>;
+  /** data: URL guardada só nesta sessão do navegador. */
+  foto: string | null;
+  /** null remove. Lança se o armazenamento recusar. */
+  definirFoto: (dataUrl: string | null) => void;
   entrar: (u: User) => Promise<void>;
   sair: () => Promise<void>;
   /** Limpa o estado local sem chamar a API (conta já excluída). */
@@ -38,11 +43,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setErroPerfil((e as Error).message);
     }
   }, []);
-  const limpar = useCallback(() => { setUser(null); setPerfil(null); salvarTimer(null); }, []);
+  const limpar = useCallback(() => { setUser(null); setPerfil(null); salvarTimer(null); apagarFotos(); }, []);
 
   useEffect(() => {
     aoSessaoExpirar(limpar);
-    api.eu().then((u) => { setUser(u); return carregarPerfil(); }).catch((e) => { if (!(e instanceof ApiError && e.status === 401)) console.error(e); }).finally(() => setCarregando(false));
+    api.eu().then((u) => { setUser(u); return carregarPerfil(); }).catch((e) => { if (e instanceof ApiError && e.status === 401) apagarFotos(); else console.error(e); }).finally(() => setCarregando(false));
     return () => aoSessaoExpirar(undefined);
   }, [carregarPerfil, limpar]);
 
@@ -54,5 +59,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (p.tema) salvarTema(novo.tema);
   }, []);
 
-  return <Ctx.Provider value={{ carregando, user, perfil, erroPerfil, recarregarPerfil: carregarPerfil, entrar, sair, limpar, atualizarPerfil }}>{children}</Ctx.Provider>;
+  const [, setVersaoFoto] = useState(0); // a foto é lida do sessionStorage a cada render
+  const foto = user ? lerFoto(user.id) : null;
+  const definirFoto = useCallback((dataUrl: string | null) => {
+    if (!user) return;
+    if (dataUrl) gravarFoto(user.id, dataUrl); else removerFoto(user.id);
+    setVersaoFoto((n) => n + 1);
+  }, [user]);
+
+  return <Ctx.Provider value={{ carregando, user, perfil, erroPerfil, recarregarPerfil: carregarPerfil, foto, definirFoto, entrar, sair, limpar, atualizarPerfil }}>{children}</Ctx.Provider>;
 }

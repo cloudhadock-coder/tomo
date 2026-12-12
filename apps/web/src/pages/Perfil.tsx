@@ -4,9 +4,10 @@ import { CONFIRM_EXCLUSAO, DeleteAccountSchema, ProfileUpdateSchema, TEMAS, type
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { useTitulo } from "../hooks";
+import { prepararFoto, TIPOS_FOTO } from "../lib/foto";
 import { FONTES, lerContraste, lerFonte, salvarContraste, salvarFonte, type Fonte } from "../prefs";
 import type { ShellCtx } from "../Shell";
-import { Badge, Button, Card, Dialog, Field, Icon, Input, Select, Textarea, useToast } from "../ui";
+import { Avatar, Badge, Button, Card, Dialog, Field, Icon, Input, Select, Textarea, useToast } from "../ui";
 
 const ROTULO_TEMA: Record<Tema, string> = { system: "Seguir o sistema", light: "Claro", dark: "Escuro" };
 
@@ -36,6 +37,33 @@ function Situacao({ envio, salvo }: { envio: Envio; salvo: string }) {
   );
 }
 
+function Foto() {
+  const { perfil, foto, definirFoto } = useAuth();
+  const [erro, setErro] = useState<string | null>(null);
+  const [status, setStatus] = useState("");
+
+  async function escolher(campo: HTMLInputElement) {
+    const arquivo = campo.files?.[0];
+    campo.value = ""; // permite escolher o mesmo arquivo de novo
+    if (!arquivo) return;
+    setErro(null); setStatus("Preparando a foto…");
+    try { definirFoto(await prepararFoto(arquivo)); setStatus("Foto atualizada."); } catch (e) { setStatus(""); setErro((e as Error).message); }
+  }
+
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-4">
+      <Avatar src={foto} nome={perfil?.nome ?? null} className="h-24 w-24 text-h1" />
+      <div className="min-w-0 flex-1 basis-56 space-y-2">
+        <Field label="Foto" erro={erro} dica="Sua foto fica só nesta sessão do navegador. JPG, PNG ou WEBP, até 5 MB.">
+          <Input type="file" accept={TIPOS_FOTO.join(",")} onChange={(e) => escolher(e.target)} />
+        </Field>
+        {foto && <Button variante="secondary" onClick={() => { definirFoto(null); setErro(null); setStatus("Foto removida."); }}><Icon nome="trash" /> Remover foto</Button>}
+        <p role="status" className="text-small font-semibold">{status}</p>
+      </div>
+    </div>
+  );
+}
+
 function Dados() {
   const { perfil, atualizarPerfil } = useAuth();
   const { envio, salvando, reiniciar, falhar, enviar } = useEnvio();
@@ -57,6 +85,7 @@ function Dados() {
 
   return (
     <Card titulo="Seus dados" num="01">
+      <Foto />
       <form onSubmit={salvar} noValidate className="space-y-4">
         <Field label="Nome" erro={erros.nome}><Input autoComplete="name" maxLength={80} {...campo("nome")} /></Field>
         <Field label="Bio" erro={erros.bio} dica="Até 500 caracteres."><Textarea rows={3} maxLength={500} {...campo("bio")} /></Field>
