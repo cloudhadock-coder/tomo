@@ -17,6 +17,9 @@ describe("filtrar promoções", () => {
     const estante = ["a", "a", "b", "b", "c", "c", "terror", "Romance", "romance", "ROMANCE"].map(l);
     expect(filtrar(promos, vazio, estante)).toEqual([promos[0]]);
   });
+  it("autor frequente da estante entra mesmo sem nada marcado no perfil", () => {
+    expect(filtrar(promos, vazio, [{ generos: [], autores: ["clarice lispector"] }])).toEqual([promos[1]]);
+  });
 });
 
 describe.skipIf(!process.env.DATABASE_URL)("rotas de promoções (Postgres)", () => {
