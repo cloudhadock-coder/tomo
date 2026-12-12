@@ -34,6 +34,7 @@ export const UserSchema = z.object({
 });
 
 // Perfil
+const interesses = z.array(z.string().trim().min(1).max(80)).max(20);
 export const ProfileSchema = z.object({
   nome: z.string().max(80).nullable(),
   avatarUrl: urlHttp.nullable(),
@@ -41,6 +42,8 @@ export const ProfileSchema = z.object({
   metaAnual: z.number().int().min(0).max(1000),
   tema: TemaSchema,
   tutorialVisto: z.boolean(),
+  interessesGeneros: interesses,
+  interessesAutores: interesses,
 });
 export const ProfileUpdateSchema = ProfileSchema.partial().refine((o) => Object.keys(o).length > 0, "vazio");
 

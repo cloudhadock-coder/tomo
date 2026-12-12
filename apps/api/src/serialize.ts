@@ -11,7 +11,7 @@ export const user = (u: UserRow & { consents: Consent[] }): User => {
 export const consentimentos = (u: { consents: Consent[] }) =>
   [...u.consents].sort((a, b) => +a.aceitoEm - +b.aceitoEm).map((c) => ({ aceitoEm: c.aceitoEm.toISOString(), versaoPolitica: c.versaoPolitica }));
 
-export const profile = ({ nome, avatarUrl, bio, metaAnual, tema, tutorialVisto }: Profile) => ({ nome, avatarUrl, bio, metaAnual, tema, tutorialVisto });
+export const profile = ({ nome, avatarUrl, bio, metaAnual, tema, tutorialVisto, interessesGeneros, interessesAutores }: Profile) => ({ nome, avatarUrl, bio, metaAnual, tema, tutorialVisto, interessesGeneros, interessesAutores });
 
 export const book = (b: BookRow & { review: Review | null }): Book => ({
   id: b.id, titulo: b.titulo, autores: b.autores, generos: b.generos, isbn: b.isbn, capaUrl: b.capaUrl, openLibraryId: b.openLibraryId,

@@ -317,9 +317,10 @@ components:
         email: { type: string, format: email }
         criadoEm: { type: string, format: date-time }
         consentimento: { $ref: '#/components/schemas/Consentimento' }
+    Interesses: { type: array, maxItems: 20, items: { type: string, minLength: 1, maxLength: 80 }, description: Cada item é aparado (trim) }
     Profile:
       type: object
-      required: [nome, avatarUrl, bio, metaAnual, tema, tutorialVisto]
+      required: [nome, avatarUrl, bio, metaAnual, tema, tutorialVisto, interessesGeneros, interessesAutores]
       properties:
         nome: { type: [string, 'null'], maxLength: 80 }
         avatarUrl: { type: [string, 'null'], format: uri, maxLength: 2048, pattern: '^https?://' }
@@ -327,6 +328,8 @@ components:
         metaAnual: { type: integer, minimum: 0, maximum: 1000 }
         tema: { $ref: '#/components/schemas/Tema' }
         tutorialVisto: { type: boolean }
+        interessesGeneros: { $ref: '#/components/schemas/Interesses' }
+        interessesAutores: { $ref: '#/components/schemas/Interesses' }
     ProfileUpdate:
       type: object
       minProperties: 1
@@ -337,6 +340,8 @@ components:
         metaAnual: { type: integer, minimum: 0, maximum: 1000 }
         tema: { $ref: '#/components/schemas/Tema' }
         tutorialVisto: { type: boolean }
+        interessesGeneros: { $ref: '#/components/schemas/Interesses' }
+        interessesAutores: { $ref: '#/components/schemas/Interesses' }
     BookCreate:
       type: object
       required: [titulo]
