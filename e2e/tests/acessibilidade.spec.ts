@@ -123,7 +123,7 @@ test.describe("sininho, teclado, tema e acessibilidade", () => {
     await page.keyboard.press("Enter");
     await expect(painel(page).getByRole("listitem").first()).toBeVisible();
     expect(await page.evaluate(() => !!document.activeElement?.closest("dialog[open]"))).toBe(true);
-    console.log("[foco ao abrir o painel]", await page.evaluate(() => document.activeElement!.outerHTML.slice(0, 160)));
+    expect(await page.evaluate(() => document.activeElement!.textContent!.trim()), "foco ao abrir num elemento vazio").not.toBe("");
 
     // o foco nunca vai para a página atrás do diálogo modal
     for (let i = 0; i < 20; i++) {
@@ -186,18 +186,21 @@ test.describe("sininho, teclado, tema e acessibilidade", () => {
     await semRolagemHorizontal(page, "painel do sininho");
   });
 
-  for (const tema of ["light", "dark"] as const) {
-    test(`axe: perfil, cabeçalho e painel do sininho (${tema})`, async ({ page }) => {
+  for (const tema of ["light", "dark"] as const) for (const contraste of [false, true]) {
+    const caso = contraste ? `${tema}, alto contraste` : tema;
+    test(`axe: perfil, cabeçalho e painel do sininho (${caso})`, async ({ page }) => {
+      if (contraste) await page.addInitScript(() => localStorage.setItem("tomo.contraste", "1"));
       await api(page, "PATCH", "/me/profile", { tema, nome: "Ana Leitora", bio: "Leio.", interessesGeneros: ["fantasia"], interessesAutores: ["Machado de Assis"] });
       await page.goto("/perfil");
       await expect(page.locator("html")).toHaveAttribute("data-theme", tema);
+      if (contraste) await expect(page.locator("html")).toHaveAttribute("data-contrast", "high");
       await expect(page.getByLabel("Nome", { exact: true })).toBeVisible();
       await expect(sino(page)).toHaveAccessibleName(/não lida/);
-      await axe(page, "body", `perfil ${tema}`);
-      await axe(page, "header", `cabeçalho ${tema}`);
+      await axe(page, "body", `perfil ${caso}`);
+      await axe(page, "header", `cabeçalho ${caso}`);
       await sino(page).click();
       await expect(painel(page).getByRole("listitem").first()).toBeVisible();
-      await axe(page, "dialog[open]", `painel do sininho ${tema}`);
+      await axe(page, "dialog[open]", `painel do sininho ${caso}`);
     });
   }
 });
