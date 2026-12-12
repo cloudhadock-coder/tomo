@@ -5,6 +5,7 @@ import { api } from "../api";
 import { useAuth } from "../auth";
 import { useTitulo } from "../hooks";
 import { prepararFoto, TIPOS_FOTO } from "../lib/foto";
+import { separarLista } from "../lib/promocoes";
 import { FONTES, lerContraste, lerFonte, salvarContraste, salvarFonte, type Fonte } from "../prefs";
 import type { ShellCtx } from "../Shell";
 import { Avatar, Badge, Button, Card, Dialog, Field, Icon, Input, Select, Textarea, useToast } from "../ui";
@@ -67,15 +68,15 @@ function Foto() {
 function Dados() {
   const { perfil, atualizarPerfil } = useAuth();
   const { envio, salvando, reiniciar, falhar, enviar } = useEnvio();
-  const [f, setF] = useState({ nome: perfil?.nome ?? "", bio: perfil?.bio ?? "", metaAnual: String(perfil?.metaAnual ?? 0) });
+  const [f, setF] = useState({ nome: perfil?.nome ?? "", bio: perfil?.bio ?? "", metaAnual: String(perfil?.metaAnual ?? 0), generos: perfil?.interessesGeneros.join(", ") ?? "", autores: perfil?.interessesAutores.join(", ") ?? "" });
   const [erros, setErros] = useState<Record<string, string>>({});
   const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => { setF({ ...f, [k]: e.target.value }); reiniciar(); } });
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
-    const r = ProfileUpdateSchema.safeParse({ nome: f.nome.trim() || null, bio: f.bio.trim() || null, metaAnual: f.metaAnual === "" ? NaN : Number(f.metaAnual) });
+    const r = ProfileUpdateSchema.safeParse({ nome: f.nome.trim() || null, bio: f.bio.trim() || null, metaAnual: f.metaAnual === "" ? NaN : Number(f.metaAnual), interessesGeneros: separarLista(f.generos), interessesAutores: separarLista(f.autores) });
     if (!r.success) {
-      const msg: Record<string, string> = { nome: "Até 80 caracteres.", bio: "Até 500 caracteres.", metaAnual: "Informe um número inteiro de 0 a 1000." };
+      const msg: Record<string, string> = { nome: "Até 80 caracteres.", bio: "Até 500 caracteres.", metaAnual: "Informe um número inteiro de 0 a 1000.", interessesGeneros: "Até 20 gêneros, de até 80 caracteres cada.", interessesAutores: "Até 20 autores, de até 80 caracteres cada." };
       falhar("Nada foi salvo. Corrija os campos marcados.");
       return setErros(Object.fromEntries(r.error.issues.map((i) => [String(i.path[0]), msg[String(i.path[0])] ?? i.message])));
     }
@@ -90,6 +91,8 @@ function Dados() {
         <Field label="Nome" erro={erros.nome}><Input autoComplete="name" maxLength={80} {...campo("nome")} /></Field>
         <Field label="Bio" erro={erros.bio} dica="Até 500 caracteres."><Textarea rows={3} maxLength={500} {...campo("bio")} /></Field>
         <Field label="Meta anual (livros)" erro={erros.metaAnual} className="max-w-48"><Input inputMode="numeric" {...campo("metaAnual")} /></Field>
+        <Field label="Gêneros de interesse" erro={erros.interessesGeneros} dica="Separe por vírgula. Usados para escolher as promoções."><Input {...campo("generos")} /></Field>
+        <Field label="Autores de interesse" erro={erros.interessesAutores} dica="Separe por vírgula."><Input {...campo("autores")} /></Field>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Button type="submit" disabled={salvando}>Salvar perfil</Button>
           <Situacao envio={envio} salvo="Perfil salvo." />

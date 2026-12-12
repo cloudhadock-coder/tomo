@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
+import { Sininho } from "./components/Sininho";
 import { Tutorial } from "./components/Tutorial";
 import { UserBadge } from "./components/UserBadge";
 import { Icon, Logo, useToast, type IconName } from "./ui";
@@ -55,6 +56,7 @@ export function Shell() {
           <Logo className="h-8 text-fg md:hidden" />
           <div className="ml-auto flex min-w-0 max-w-full items-center justify-end gap-2">
             <UserBadge />
+            <Sininho />
             <button type="button" onClick={() => setTutorial(true)} className="grid min-h-11 min-w-11 shrink-0 place-items-center md:hidden" aria-label="Abrir tutorial"><Icon nome="help" /></button>
           </div>
         </header>
