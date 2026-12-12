@@ -24,7 +24,7 @@ export function Sininho() {
   async function marcar(acao: () => Promise<void>, mensagem: string) {
     if (ocupado) return;
     setOcupado(true); setFalha(null); setFeito("");
-    try { await acao(); setFeito(mensagem); situacao.current?.focus(); recarregar(); } catch (e) { setFalha((e as Error).message); } finally { setOcupado(false); }
+    try { await acao(); setFeito(mensagem); situacao.current?.focus({ preventScroll: true }); recarregar(); } catch (e) { setFalha((e as Error).message); } finally { setOcupado(false); }
   }
 
   return (
@@ -38,7 +38,6 @@ export function Sininho() {
         {n > 0 && <span aria-hidden="true" className="absolute right-0 top-0 min-w-5 border bg-primary px-1 text-center text-small font-extrabold tabular-nums text-on-primary">{n > 99 ? "99+" : n}</span>}
       </button>
       <Dialog aberto={aberto} onFechar={fechar} titulo="Promoções">
-        <p ref={situacao} role="status" tabIndex={-1} className="text-small font-semibold">{feito}</p>
         {!perfil && <p role="status">{erroPerfil ? "Sem o seu perfil não dá para listar as promoções." : "Carregando promoções…"}</p>}
         {loading && !data && perfil && <p role="status">Carregando promoções…</p>}
         {error && <p role="alert">Não foi possível carregar as promoções. <button type="button" className="min-h-11 font-semibold underline" onClick={recarregar}>Tentar de novo</button></p>}
@@ -71,6 +70,8 @@ export function Sininho() {
         )}
         {falha && <p role="alert" className="mt-3 text-small font-semibold">{falha}</p>}
         <div className="mt-4 flex justify-end"><Button variante="secondary" onClick={fechar}>Fechar</Button></div>
+        {/* depois dos botões: ao abrir, o foco inicial do diálogo não pode cair neste parágrafo vazio */}
+        <p ref={situacao} role="status" tabIndex={-1} className="text-small font-semibold">{feito}</p>
       </Dialog>
     </>
   );

@@ -16,7 +16,7 @@ const ABAS = [
 
 function Item({ l }: { l: Book }) {
   return (
-    <li className="glass flex gap-4 p-4">
+    <li className="glass flex min-w-0 gap-4 p-4">
       <Cover src={l.capaUrl} titulo={l.titulo} className="w-20 self-start" />
       <div className="min-w-0 flex-1">
         <h2 className="text-h3 break-words"><Link to={`/livro/${l.id}`} className="underline-offset-4 hover:underline">{l.titulo}</Link></h2>
