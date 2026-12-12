@@ -1,0 +1,497 @@
+openapi: 3.1.0
+info:
+  title: Tomo API
+  version: 0.1.0
+  description: |
+    Todo método não seguro (POST, PUT, PATCH, DELETE) exige o cabeçalho `Origin` de uma origem permitida; senão responde 403 `ORIGEM_INVALIDA`.
+    Contrato da API do Tomo. Documentação; a validação real vive em `@tomo/shared` (Zod).
+    Auth por cookie de sessão httpOnly (`tomo_session`, SameSite=Lax, Secure em produção).
+    Todo erro 4xx usa o schema `Erro`.
+servers:
+  - url: http://localhost:3000
+security:
+  - sessionCookie: []
+tags:
+  - { name: Auth, description: Login por código de uso único e sessão }
+  - { name: Perfil, description: Dados e preferências do usuário }
+  - { name: Livros, description: Estante; resenhas e sessões de leitura }
+  - { name: Painel, description: Estatísticas anuais }
+  - { name: Busca, description: Open Library e Google Books; sugestões e links de compra }
+  - { name: LGPD, description: Política; exportação e exclusão de dados }
+paths:
+  /auth/request-code:
+    post:
+      operationId: requestCode
+      tags: [Auth]
+      security: []
+      summary: Envia código OTP de 6 dígitos por e-mail (válido 10 min)
+      description: Resposta sempre 204 para não revelar se o e-mail existe. Rate limit por e-mail e por IP.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RequestCode' } } }
+      responses:
+        '204': { description: Código enviado }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /auth/verify:
+    post:
+      operationId: verifyCode
+      tags: [Auth]
+      security: []
+      summary: Valida o código (uso único, máx. 5 tentativas) e abre a sessão
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/VerifyCode' } } }
+      responses:
+        '200':
+          description: Sessão aberta
+          headers:
+            Set-Cookie:
+              description: tomo_session=...; HttpOnly; SameSite=Lax; Path=/
+              schema: { type: string }
+          content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { description: 'Código inválido, expirado ou já usado', content: { application/json: { schema: { $ref: '#/components/schemas/Erro' } } } }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [Auth]
+      summary: Encerra a sessão e limpa o cookie
+      responses:
+        '204': { description: Sessão encerrada }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /me:
+    get:
+      operationId: getMe
+      tags: [Auth]
+      summary: Usuário autenticado
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      operationId: deleteMe
+      tags: [LGPD]
+      summary: Exclui a conta e todos os dados (irreversível)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/DeleteAccount' } } }
+      responses:
+        '204': { description: Conta excluída; cookie limpo }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /me/profile:
+    get:
+      operationId: getProfile
+      tags: [Perfil]
+      summary: Perfil
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Profile' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      operationId: updateProfile
+      tags: [Perfil]
+      summary: Atualiza campos do perfil (parcial, ao menos um)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProfileUpdate' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Profile' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /me/export:
+    get:
+      operationId: exportData
+      tags: [LGPD]
+      summary: Exporta todos os dados do usuário (JSON)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ExportData' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /privacy/policy:
+    get:
+      operationId: getPolicy
+      tags: [LGPD]
+      security: []
+      summary: Política de privacidade vigente (versionada)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Policy' } } } }
+  /books:
+    get:
+      operationId: listBooks
+      tags: [Livros]
+      summary: Lista livros do usuário
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/Status' } }
+        - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: Busca por título/autor }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/BookList' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      operationId: createBook
+      tags: [Livros]
+      summary: Adiciona livro
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/BookCreate' } } }
+      responses:
+        '201': { description: Criado, content: { application/json: { schema: { $ref: '#/components/schemas/Book' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /books/buy-links:
+    get:
+      operationId: getBuyLinks
+      tags: [Busca]
+      summary: Onde comprar (buyLink do Google Books primeiro, depois lojas)
+      parameters:
+        - { name: isbn, in: query, schema: { type: string, pattern: '^(\d{10}|\d{13})$' } }
+        - { name: title, in: query, schema: { type: string, maxLength: 200 } }
+      description: Informe isbn ou title (ao menos um).
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/BuyLink' } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /books/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/BookId' }
+    get:
+      operationId: getBook
+      tags: [Livros]
+      summary: Detalhe do livro
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Book' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateBook
+      tags: [Livros]
+      summary: Atualiza livro (status, progresso, datas, metadados)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/BookUpdate' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Book' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: deleteBook
+      tags: [Livros]
+      summary: Remove livro (com resenha e sessões)
+      responses:
+        '204': { description: Removido }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /books/{id}/review:
+    parameters:
+      - { $ref: '#/components/parameters/BookId' }
+    put:
+      operationId: putReview
+      tags: [Livros]
+      summary: Cria ou substitui a resenha (nota 1-5 + texto)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Review' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewOut' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /books/{id}/sessions:
+    parameters:
+      - { $ref: '#/components/parameters/BookId' }
+    post:
+      operationId: createReadingSession
+      tags: [Livros]
+      summary: Registra sessão de leitura (cronômetro roda no cliente e envia ao parar; também serve para registro manual)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/SessionCreate' } } }
+      responses:
+        '201': { description: Criada, content: { application/json: { schema: { $ref: '#/components/schemas/ReadingSession' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /stats:
+    get:
+      operationId: getStats
+      tags: [Painel]
+      summary: Painel anual
+      parameters:
+        - { name: year, in: query, schema: { type: integer, minimum: 1900, maximum: 2200 }, description: Padrão = ano corrente }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Stats' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /search/books:
+    get:
+      operationId: searchBooks
+      tags: [Busca]
+      summary: Busca no Open Library (com cache)
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 200 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 40, default: 10 } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SearchBook' } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /search/books/{openLibraryId}:
+    get:
+      operationId: getSearchBook
+      tags: [Busca]
+      summary: Detalhe com descrição (Google Books complementa)
+      parameters:
+        - { name: openLibraryId, in: path, required: true, schema: { type: string, pattern: '^OL\d+W$' } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SearchBookDetail' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /suggestions:
+    get:
+      operationId: getSuggestions
+      tags: [Busca]
+      summary: Sugestões a partir dos gêneros/autores mais lidos (exclui livros já na estante)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SearchBook' } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: tomo_session }
+  parameters:
+    BookId: { name: id, in: path, required: true, schema: { type: string } }
+  responses:
+    BadRequest: { description: Requisição inválida, content: { application/json: { schema: { $ref: '#/components/schemas/Erro' } } } }
+    Unauthorized: { description: Sem sessão válida, content: { application/json: { schema: { $ref: '#/components/schemas/Erro' } } } }
+    Forbidden: { description: Recurso de outro usuário, content: { application/json: { schema: { $ref: '#/components/schemas/Erro' } } } }
+    NotFound: { description: Não encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/Erro' } } } }
+    TooManyRequests:
+      description: Rate limit excedido
+      headers: { Retry-After: { schema: { type: integer } } }
+      content: { application/json: { schema: { $ref: '#/components/schemas/Erro' } } }
+  schemas:
+    Erro:
+      type: object
+      required: [erro, mensagem]
+      properties:
+        erro: { type: string, examples: [VALIDACAO] }
+        mensagem: { type: string }
+        detalhes: {}
+    Status: { type: string, enum: [WANT, READING, READ] }
+    Tema: { type: string, enum: [light, dark, system] }
+    RequestCode:
+      type: object
+      required: [email, consent]
+      properties:
+        email: { type: string, format: email }
+        consent: { type: boolean, const: true, description: Aceite da política vigente; registrado com data e versão }
+    VerifyCode:
+      type: object
+      required: [email, code]
+      properties:
+        email: { type: string, format: email }
+        code: { type: string, pattern: '^\d{6}$' }
+    Consentimento:
+      type: object
+      required: [aceitoEm, versaoPolitica]
+      properties:
+        aceitoEm: { type: string, format: date-time }
+        versaoPolitica: { type: string }
+    User:
+      type: object
+      required: [id, email, criadoEm, consentimento]
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        criadoEm: { type: string, format: date-time }
+        consentimento: { $ref: '#/components/schemas/Consentimento' }
+    Profile:
+      type: object
+      required: [nome, avatarUrl, bio, metaAnual, tema, tutorialVisto]
+      properties:
+        nome: { type: [string, 'null'], maxLength: 80 }
+        avatarUrl: { type: [string, 'null'], format: uri, maxLength: 2048, pattern: '^https?://' }
+        bio: { type: [string, 'null'], maxLength: 500 }
+        metaAnual: { type: integer, minimum: 0, maximum: 1000 }
+        tema: { $ref: '#/components/schemas/Tema' }
+        tutorialVisto: { type: boolean }
+    ProfileUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        nome: { type: [string, 'null'], maxLength: 80 }
+        avatarUrl: { type: [string, 'null'], format: uri, maxLength: 2048, pattern: '^https?://' }
+        bio: { type: [string, 'null'], maxLength: 500 }
+        metaAnual: { type: integer, minimum: 0, maximum: 1000 }
+        tema: { $ref: '#/components/schemas/Tema' }
+        tutorialVisto: { type: boolean }
+    BookCreate:
+      type: object
+      required: [titulo]
+      properties:
+        titulo: { type: string, minLength: 1, maxLength: 300 }
+        autores: { type: array, items: { type: string, minLength: 1 }, maxItems: 20, default: [] }
+        generos: { type: array, items: { type: string, minLength: 1 }, maxItems: 20, default: [] }
+        isbn: { type: [string, 'null'], pattern: '^(\d{10}|\d{13})$' }
+        capaUrl: { type: [string, 'null'], format: uri, maxLength: 2048, pattern: '^https?://' }
+        openLibraryId: { type: [string, 'null'] }
+        totalPaginas: { type: [integer, 'null'], minimum: 1 }
+        status: { $ref: '#/components/schemas/Status' }
+        paginaAtual: { type: integer, minimum: 0, default: 0 }
+        dataInicio: { type: [string, 'null'], format: date-time }
+        dataFim: { type: [string, 'null'], format: date-time }
+    BookUpdate:
+      type: object
+      minProperties: 1
+      description: Mesmos campos de BookCreate, todos opcionais. Nos dois, se dataInicio e dataFim vierem juntas, dataFim >= dataInicio.
+      properties:
+        titulo: { type: string, minLength: 1, maxLength: 300 }
+        autores: { type: array, items: { type: string, minLength: 1 }, maxItems: 20 }
+        generos: { type: array, items: { type: string, minLength: 1 }, maxItems: 20 }
+        isbn: { type: [string, 'null'], pattern: '^(\d{10}|\d{13})$' }
+        capaUrl: { type: [string, 'null'], format: uri, maxLength: 2048, pattern: '^https?://' }
+        openLibraryId: { type: [string, 'null'] }
+        totalPaginas: { type: [integer, 'null'], minimum: 1 }
+        status: { $ref: '#/components/schemas/Status' }
+        paginaAtual: { type: integer, minimum: 0 }
+        dataInicio: { type: [string, 'null'], format: date-time }
+        dataFim: { type: [string, 'null'], format: date-time }
+    Book:
+      type: object
+      required: [id, titulo, autores, generos, isbn, capaUrl, openLibraryId, totalPaginas, status, paginaAtual, dataInicio, dataFim, review, criadoEm, atualizadoEm]
+      properties:
+        id: { type: string }
+        titulo: { type: string }
+        autores: { type: array, items: { type: string } }
+        generos: { type: array, items: { type: string } }
+        isbn: { type: [string, 'null'] }
+        capaUrl: { type: [string, 'null'], format: uri, maxLength: 2048, pattern: '^https?://' }
+        openLibraryId: { type: [string, 'null'] }
+        totalPaginas: { type: [integer, 'null'] }
+        status: { $ref: '#/components/schemas/Status' }
+        paginaAtual: { type: integer }
+        dataInicio: { type: [string, 'null'], format: date-time }
+        dataFim: { type: [string, 'null'], format: date-time }
+        review:
+          oneOf: [{ $ref: '#/components/schemas/ReviewOut' }, { type: 'null' }]
+        criadoEm: { type: string, format: date-time }
+        atualizadoEm: { type: string, format: date-time }
+    BookList:
+      type: object
+      required: [itens, total]
+      properties:
+        itens: { type: array, items: { $ref: '#/components/schemas/Book' } }
+        total: { type: integer }
+    Review:
+      type: object
+      required: [nota]
+      properties:
+        nota: { type: integer, minimum: 1, maximum: 5 }
+        texto: { type: string, maxLength: 5000, default: '' }
+    ReviewOut:
+      allOf:
+        - $ref: '#/components/schemas/Review'
+        - type: object
+          required: [atualizadoEm]
+          properties:
+            atualizadoEm: { type: string, format: date-time }
+    SessionCreate:
+      type: object
+      required: [inicio, minutos]
+      properties:
+        inicio: { type: string, format: date-time }
+        fim: { type: string, format: date-time, description: Deve ser >= inicio }
+        minutos: { type: integer, minimum: 1, maximum: 1440 }
+        paginas: { type: integer, minimum: 0 }
+    ReadingSession:
+      type: object
+      required: [id, bookId, inicio, fim, minutos, paginas]
+      properties:
+        id: { type: string }
+        bookId: { type: string }
+        inicio: { type: string, format: date-time }
+        fim: { type: [string, 'null'], format: date-time }
+        minutos: { type: integer }
+        paginas: { type: [integer, 'null'] }
+    Stats:
+      type: object
+      required: [ano, livrosLidos, paginasLidas, horasLidas, metaAnual, porMes]
+      properties:
+        ano: { type: integer }
+        livrosLidos: { type: integer }
+        paginasLidas: { type: integer }
+        horasLidas: { type: number }
+        metaAnual: { type: integer }
+        porMes:
+          type: array
+          minItems: 12
+          maxItems: 12
+          items:
+            type: object
+            required: [mes, livros, paginas, horas]
+            properties:
+              mes: { type: integer, minimum: 1, maximum: 12 }
+              livros: { type: integer }
+              paginas: { type: integer }
+              horas: { type: number }
+    SearchBook:
+      type: object
+      required: [openLibraryId, isbn, titulo, autores, generos, capaUrl, paginas]
+      properties:
+        openLibraryId: { type: string }
+        isbn: { type: [string, 'null'] }
+        titulo: { type: string }
+        autores: { type: array, items: { type: string } }
+        generos: { type: array, items: { type: string } }
+        capaUrl: { type: [string, 'null'], format: uri, maxLength: 2048, pattern: '^https?://' }
+        paginas: { type: [integer, 'null'] }
+    SearchBookDetail:
+      allOf:
+        - $ref: '#/components/schemas/SearchBook'
+        - type: object
+          required: [descricao]
+          properties:
+            descricao: { type: [string, 'null'] }
+    BuyLink:
+      type: object
+      required: [loja, url]
+      properties:
+        loja: { type: string, examples: [Google Books] }
+        url: { type: string, format: uri }
+    Policy:
+      type: object
+      required: [versao, atualizadaEm, texto]
+      properties:
+        versao: { type: string, examples: ['2026-01'] }
+        atualizadaEm: { type: string, format: date-time }
+        texto: { type: string }
+    DeleteAccount:
+      type: object
+      required: [confirm]
+      properties:
+        confirm: { type: string, const: EXCLUIR }
+    ExportData:
+      type: object
+      required: [geradoEm, user, profile, books, sessions, consentimentos]
+      properties:
+        geradoEm: { type: string, format: date-time }
+        user: { $ref: '#/components/schemas/User' }
+        profile: { $ref: '#/components/schemas/Profile' }
+        books: { type: array, items: { $ref: '#/components/schemas/Book' } }
+        sessions: { type: array, items: { $ref: '#/components/schemas/ReadingSession' } }
+        consentimentos:
+          type: array
+          description: Histórico completo de aceites da política (mais antigo primeiro)
+          items: { $ref: '#/components/schemas/Consentimento' }
