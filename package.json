@@ -1,0 +1,19 @@
+{
+  "name": "tomo",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "docker compose up -d db && concurrently -n api,web -c blue,green \"npm run dev -w apps/api\" \"npm run dev -w apps/web\"",
+    "build": "npm run build -w packages/shared && npm run build -w apps/api && npm run build -w apps/web",
+    "test": "npm test -w packages/shared -w apps/api -w apps/web --if-present",
+    "e2e": "playwright test --config e2e/playwright.config.ts",
+    "db:migrate": "npm run db:migrate -w apps/api"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "concurrently": "^10.1.0"
+  }
+}
