@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { Book, Status } from "@tomo/shared";
 import { api } from "../api";
 import { ROTULO_STATUS } from "../components/BookResult";
+import { UserBadge } from "../components/UserBadge";
 import { useAsync, useTitulo } from "../hooks";
 import { formatData, percentual } from "../lib/format";
 import { buttonClass, Cover, Icon, Progress, Tabs } from "../ui";
@@ -15,7 +16,7 @@ const ABAS = [
 
 function Item({ l }: { l: Book }) {
   return (
-    <li className="glass flex gap-4 p-4">
+    <li className="glass flex min-w-0 gap-4 p-4">
       <Cover src={l.capaUrl} titulo={l.titulo} className="w-20 self-start" />
       <div className="min-w-0 flex-1">
         <h2 className="text-h3 break-words"><Link to={`/livro/${l.id}`} className="underline-offset-4 hover:underline">{l.titulo}</Link></h2>
@@ -43,7 +44,7 @@ export default function Biblioteca() {
   return (
     <>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div><p className="rotulo mb-2"><span className="text-fg">02</span> · Biblioteca</p><h1>Sua estante</h1></div>
+        <div className="min-w-0"><p className="rotulo mb-2"><span className="text-fg">02</span> · Biblioteca</p><h1>Sua estante</h1><UserBadge className="mt-3" /></div>
         <Link to="/busca" className={buttonClass("primary")}><Icon nome="plus" /> Adicionar livro</Link>
       </header>
       <Tabs itens={[...ABAS]} valor={aba} onChange={setAba} rotulo="Status dos livros">

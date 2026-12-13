@@ -17,6 +17,7 @@ tags:
   - { name: Livros, description: Estante; resenhas e sessões de leitura }
   - { name: Painel, description: Estatísticas anuais }
   - { name: Busca, description: Open Library e Google Books; sugestões e links de compra }
+  - { name: Promoções, description: Curadoria própria filtrada pelos interesses (sino) }
   - { name: LGPD, description: Política; exportação e exclusão de dados }
 paths:
   /auth/request-code:
@@ -267,6 +268,40 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SearchBook' } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+  /promocoes:
+    get:
+      operationId: listPromocoes
+      tags: [Promoções]
+      summary: Promoções que batem com os interesses do perfil e os 3 gêneros/autores mais frequentes na estante
+      description: Comparação sem acento nem caixa. Sem interesse algum, lista vazia.
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Promocao' } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /promocoes/lidas:
+    post:
+      operationId: marcarTodasLidas
+      tags: [Promoções]
+      summary: Marca como lidas todas as promoções que o GET devolveria
+      responses:
+        '204': { description: Marcadas }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /promocoes/{id}/lida:
+    post:
+      operationId: marcarLida
+      tags: [Promoções]
+      summary: Marca uma promoção como lida (idempotente)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 64 } }
+      responses:
+        '204': { description: Marcada }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 components:
   securitySchemes:
     sessionCookie: { type: apiKey, in: cookie, name: tomo_session }
@@ -317,9 +352,10 @@ components:
         email: { type: string, format: email }
         criadoEm: { type: string, format: date-time }
         consentimento: { $ref: '#/components/schemas/Consentimento' }
+    Interesses: { type: array, maxItems: 20, items: { type: string, minLength: 1, maxLength: 80 }, description: Cada item é aparado (trim) }
     Profile:
       type: object
-      required: [nome, avatarUrl, bio, metaAnual, tema, tutorialVisto]
+      required: [nome, avatarUrl, bio, metaAnual, tema, tutorialVisto, interessesGeneros, interessesAutores]
       properties:
         nome: { type: [string, 'null'], maxLength: 80 }
         avatarUrl: { type: [string, 'null'], format: uri, maxLength: 2048, pattern: '^https?://' }
@@ -327,6 +363,8 @@ components:
         metaAnual: { type: integer, minimum: 0, maximum: 1000 }
         tema: { $ref: '#/components/schemas/Tema' }
         tutorialVisto: { type: boolean }
+        interessesGeneros: { $ref: '#/components/schemas/Interesses' }
+        interessesAutores: { $ref: '#/components/schemas/Interesses' }
     ProfileUpdate:
       type: object
       minProperties: 1
@@ -337,6 +375,8 @@ components:
         metaAnual: { type: integer, minimum: 0, maximum: 1000 }
         tema: { $ref: '#/components/schemas/Tema' }
         tutorialVisto: { type: boolean }
+        interessesGeneros: { $ref: '#/components/schemas/Interesses' }
+        interessesAutores: { $ref: '#/components/schemas/Interesses' }
     BookCreate:
       type: object
       required: [titulo]
@@ -474,7 +514,7 @@ components:
       type: object
       required: [versao, atualizadaEm, texto]
       properties:
-        versao: { type: string, examples: ['2026-01'] }
+        versao: { type: string, examples: ['2026-12'] }
         atualizadaEm: { type: string, format: date-time }
         texto: { type: string }
     DeleteAccount:
@@ -482,9 +522,23 @@ components:
       required: [confirm]
       properties:
         confirm: { type: string, const: EXCLUIR }
+    Promocao:
+      type: object
+      required: [id, titulo, autor, generos, descricao, capaUrl, isbn, precoPromocional, lida, links]
+      properties:
+        id: { type: string }
+        titulo: { type: string }
+        autor: { type: string }
+        generos: { type: array, items: { type: string } }
+        descricao: { type: string }
+        capaUrl: { type: [string, 'null'], format: uri, maxLength: 2048, pattern: '^https?://' }
+        isbn: { type: [string, 'null'] }
+        precoPromocional: { type: [number, 'null'], exclusiveMinimum: 0, description: Em reais }
+        lida: { type: boolean }
+        links: { type: array, items: { $ref: '#/components/schemas/BuyLink' } }
     ExportData:
       type: object
-      required: [geradoEm, user, profile, books, sessions, consentimentos]
+      required: [geradoEm, user, profile, books, sessions, consentimentos, promocoesLidas]
       properties:
         geradoEm: { type: string, format: date-time }
         user: { $ref: '#/components/schemas/User' }
@@ -495,3 +549,13 @@ components:
           type: array
           description: Histórico completo de aceites da política (mais antigo primeiro)
           items: { $ref: '#/components/schemas/Consentimento' }
+        promocoesLidas:
+          type: array
+          items:
+            type: object
+            required: [promocaoId, titulo, autor, lidaEm]
+            properties:
+              promocaoId: { type: string }
+              titulo: { type: string }
+              autor: { type: string }
+              lidaEm: { type: string, format: date-time }

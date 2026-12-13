@@ -10,3 +10,4 @@ export * from "./Progress";
 export * from "./Stat";
 export * from "./Tabs";
 export * from "./Toast";
+export * from "./Avatar";

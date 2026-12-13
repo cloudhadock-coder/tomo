@@ -14,7 +14,7 @@ export function Tabs<T extends string>({ itens, valor, onChange, rotulo, childre
   };
   return (
     <div>
-      <div role="tablist" aria-label={rotulo} className="flex border-b">
+      <div role="tablist" aria-label={rotulo} className="flex flex-wrap border-b">
         {itens.map((t, i) => (
           <button
             key={t.id} ref={(el) => { refs.current[i] = el; }} role="tab" type="button" id={`${base}-t-${t.id}`} aria-selected={t.id === valor} aria-controls={`${base}-p`}

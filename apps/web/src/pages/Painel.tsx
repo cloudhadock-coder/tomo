@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { useAuth } from "../auth";
-import { useAsync, useTitulo } from "../hooks";
+import { UserBadge } from "../components/UserBadge";
+import { useAsync, useProfile, useTitulo } from "../hooks";
 import { formatClock, formatHoras, MESES } from "../lib/format";
 import { decorrido, useAgora, useTimerState } from "../lib/timer";
 import { BarChart, buttonClass, Card, Icon, Progress, Stat, Tabs } from "../ui";
@@ -32,15 +32,18 @@ function EmAndamento() {
 
 export default function Painel() {
   useTitulo("Painel");
-  const { perfil } = useAuth();
+  const { nome } = useProfile();
   const { data, error, loading, recarregar } = useAsync((s) => api.estatisticas(undefined, s), []);
   const [metrica, setMetrica] = useState<(typeof METRICAS)[number]["id"]>("livros");
 
   return (
     <>
-      <header className="mb-8">
-        <p className="rotulo mb-2"><span className="text-fg">01</span> · Painel{data ? ` ${data.ano}` : ""}</p>
-        <h1>Olá, {perfil?.nome?.trim() || "leitor"}.</h1>
+      <header className="mb-8 flex flex-wrap items-center gap-4">
+        <UserBadge grande semNome />
+        <div className="min-w-0">
+          <p className="rotulo mb-2"><span className="text-fg">01</span> · Painel{data ? ` ${data.ano}` : ""}</p>
+          <h1 className="break-words">Olá, {nome ?? "leitor"}.</h1>
+        </div>
       </header>
       <EmAndamento />
       {loading && !data && <p role="status">Carregando seu painel…</p>}

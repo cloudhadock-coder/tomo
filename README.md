@@ -41,6 +41,7 @@ Requer Node 22+ e Docker (só para o banco).
 npm install
 cp .env.example .env          # preencha POSTGRES_PASSWORD, OTP_PEPPER e a senha em DATABASE_URL
 npm run db:migrate            # aplica as migrações (o banco precisa estar de pé)
+npm run db:seed               # promoções de exemplo (no compose: docker compose exec api node ../../node_modules/prisma/build/index.js db execute --file prisma/seed.sql --schema prisma/schema.prisma)
 npm run dev                   # sobe o banco, a api (:3000) e o Vite (:5173)
 ```
 
@@ -76,6 +77,7 @@ Fonte da verdade: `.env.example`. O compose lê o `.env` da raiz; a API em dev l
 | `npm test` | Vitest da api e do web (o shared não tem testes próprios). |
 | `npm run e2e` | Playwright contra um stack já de pé (veja abaixo). |
 | `npm run db:migrate` | `prisma migrate dev` na api. |
+| `npm run db:seed` | Carrega `apps/api/prisma/seed.sql` (idempotente). |
 
 ## Estrutura
 
@@ -90,7 +92,7 @@ docs             openapi.yaml e revisões
 
 ## Testes
 
-- `npm test`: 36 testes na api e 27 no web.
+- `npm test`: testes da api e do web.
 - E2E (cadastro, login por OTP, livro, cronômetro, exportação e exclusão), com o stack do compose de pé:
 
   ```sh

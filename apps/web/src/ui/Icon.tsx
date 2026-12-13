@@ -19,6 +19,7 @@ const D = {
   help: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7 M12 17v.01",
   logout: "M10 4H4v16h6 M15 8l4 4-4 4 M19 12H9",
   arrow: "M4 12h16 M14 6l6 6-6 6",
+  bell: "M6 17V11a6 6 0 0 1 12 0v6 M4 17h16 M10 20h4 M12 3v2",
 } as const;
 export type IconName = keyof typeof D;
 const SOLIDOS = new Set<IconName>(["play", "pause", "stop"]);

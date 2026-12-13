@@ -28,7 +28,7 @@ export function BookResult({ livro }: { livro: SearchBook }) {
   }
 
   return (
-    <li className="glass flex gap-4 p-4">
+    <li className="glass flex min-w-0 gap-4 p-4">
       <Cover src={livro.capaUrl} titulo={livro.titulo} className="w-20 self-start" />
       <div className="min-w-0 flex-1">
         <h3 className="break-words">{livro.titulo}</h3>

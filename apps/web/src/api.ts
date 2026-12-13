@@ -3,7 +3,7 @@
 import { z } from "zod";
 import {
   BookListSchema, BookSchema, ErroSchema, ExportSchema, PolicySchema, ProfileSchema, ReviewOutSchema, SearchBookDetailSchema, SearchBookSchema,
-  SessionSchema, StatsSchema, UserSchema, BuyLinksSchema,
+  SessionSchema, StatsSchema, UserSchema, BuyLinksSchema, PromocoesSchema,
   type BookCreateSchema, type BookUpdateSchema, type ProfileUpdateSchema, type RequestCodeSchema, type ReviewSchema, type SessionCreateSchema, type Status, type VerifyCodeSchema,
 } from "@tomo/shared";
 
@@ -67,6 +67,10 @@ export const api = {
   perfil: () => json(ProfileSchema, "GET", "/me/profile"),
   atualizarPerfil: (b: z.input<typeof ProfileUpdateSchema>) => json(ProfileSchema, "PATCH", "/me/profile", b),
   politica: (signal?: AbortSignal) => json(PolicySchema, "GET", "/privacy/policy", undefined, signal),
+
+  promocoes: (signal?: AbortSignal) => json(PromocoesSchema, "GET", "/promocoes", undefined, signal),
+  marcarLida: (id: string) => chamar("POST", `/promocoes/${encodeURIComponent(id)}/lida`).then(() => undefined),
+  marcarTodasLidas: () => chamar("POST", "/promocoes/lidas").then(() => undefined),
 
   livros: (q: { status?: Status; q?: string; limit?: number; offset?: number } = {}, signal?: AbortSignal) => json(BookListSchema, "GET", `/books${qs(q)}`, undefined, signal),
   livro: (id: string, signal?: AbortSignal) => json(BookSchema, "GET", `/books/${encodeURIComponent(id)}`, undefined, signal),

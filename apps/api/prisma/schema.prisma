@@ -29,6 +29,7 @@ model User {
   sessions        Session[]
   books           Book[]
   readingSessions ReadingSession[]
+  promocoesLidas  PromocaoLida[]
 }
 
 model Profile {
@@ -39,6 +40,9 @@ model Profile {
   metaAnual     Int     @default(12)
   tema          Tema    @default(system)
   tutorialVisto Boolean @default(false)
+
+  interessesGeneros String[] @default([])
+  interessesAutores String[] @default([])
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -128,6 +132,36 @@ model ReadingSession {
 
   @@index([userId, inicio])
   @@index([bookId])
+}
+
+// Curadoria própria (prisma/seed.sql). Sem dados do usuário.
+model Promocao {
+  id               String   @id @default(cuid())
+  titulo           String
+  autor            String
+  generos          String[]
+  descricao        String
+  capaUrl          String?
+  isbn             String?
+  precoPromocional Decimal? @db.Decimal(10, 2)
+  criadoEm         DateTime @default(now())
+
+  lidas PromocaoLida[]
+
+  @@map("promocoes")
+}
+
+model PromocaoLida {
+  userId     String
+  promocaoId String
+  lidaEm     DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  promocao Promocao @relation(fields: [promocaoId], references: [id], onDelete: Cascade)
+
+  @@id([userId, promocaoId])
+  @@index([promocaoId])
+  @@map("promocoes_lidas")
 }
 
 // Cache de APIs externas (Open Library, Google Books). Sem dados do usuário.

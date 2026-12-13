@@ -1,4 +1,11 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "./auth";
+
+/** Nome e foto do usuário, do contexto de autenticação (sem nova requisição). */
+export function useProfile() {
+  const { perfil, erroPerfil, foto } = useAuth();
+  return { nome: perfil?.nome?.trim() || null, foto, carregando: !perfil && !erroPerfil };
+}
 
 /** Carrega dados com cancelamento ao trocar `deps`/desmontar. Mantém o dado anterior durante o recarregamento. */
 export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: unknown[]) {

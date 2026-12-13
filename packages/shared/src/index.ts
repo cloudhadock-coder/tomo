@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const STATUS = ["WANT", "READING", "READ"] as const;
 export const TEMAS = ["light", "dark", "system"] as const;
-export const POLITICA_VERSAO_ATUAL = "2026-01"; // shortcut: versão fixa em código, mover para o banco ao ter mais de uma política
+export const POLITICA_VERSAO_ATUAL = "2026-12"; // shortcut: versão fixa em código, mover para o banco ao ter mais de uma política
 export const OTP_TAMANHO = 6;
 export const OTP_TTL_MIN = 10;
 export const OTP_MAX_TENTATIVAS = 5;
@@ -34,6 +34,7 @@ export const UserSchema = z.object({
 });
 
 // Perfil
+const interesses = z.array(z.string().trim().min(1).max(80)).max(20);
 export const ProfileSchema = z.object({
   nome: z.string().max(80).nullable(),
   avatarUrl: urlHttp.nullable(),
@@ -41,6 +42,8 @@ export const ProfileSchema = z.object({
   metaAnual: z.number().int().min(0).max(1000),
   tema: TemaSchema,
   tutorialVisto: z.boolean(),
+  interessesGeneros: interesses,
+  interessesAutores: interesses,
 });
 export const ProfileUpdateSchema = ProfileSchema.partial().refine((o) => Object.keys(o).length > 0, "vazio");
 
@@ -135,6 +138,21 @@ export const BuyLinksQuerySchema = z
 export const BuyLinkSchema = z.object({ loja: z.string(), url: urlHttp });
 export const BuyLinksSchema = z.array(BuyLinkSchema);
 
+// Promoções
+export const PromocaoSchema = z.object({
+  id,
+  titulo: z.string(),
+  autor: z.string(),
+  generos: z.array(z.string()),
+  descricao: z.string(),
+  capaUrl: urlHttp.nullable(),
+  isbn: z.string().nullable(),
+  precoPromocional: z.number().positive().nullable(), // em reais
+  lida: z.boolean(),
+  links: BuyLinksSchema,
+});
+export const PromocoesSchema = z.array(PromocaoSchema);
+
 // LGPD
 export const PolicySchema = z.object({ versao: z.string(), atualizadaEm: isoDate, texto: z.string() });
 export const ExportSchema = z.object({
@@ -144,6 +162,7 @@ export const ExportSchema = z.object({
   books: z.array(BookSchema),
   sessions: z.array(SessionSchema),
   consentimentos: z.array(UserSchema.shape.consentimento),
+  promocoesLidas: z.array(z.object({ promocaoId: id, titulo: z.string(), autor: z.string(), lidaEm: isoDate })),
 });
 export const DeleteAccountSchema = z.object({ confirm: z.literal(CONFIRM_EXCLUSAO) });
 
@@ -166,5 +185,6 @@ export type Stats = z.infer<typeof StatsSchema>;
 export type SearchBook = z.infer<typeof SearchBookSchema>;
 export type SearchBookDetail = z.infer<typeof SearchBookDetailSchema>;
 export type BuyLink = z.infer<typeof BuyLinkSchema>;
+export type Promocao = z.infer<typeof PromocaoSchema>;
 export type Policy = z.infer<typeof PolicySchema>;
 export type ExportData = z.infer<typeof ExportSchema>;
